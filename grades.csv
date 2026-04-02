@@ -1,6 +1,6 @@
-Assignment,Type,Weight,Score
-Quiz1,Formative,20,45
-Quiz2,Formative,20,60
-Assignment1,Formative,20,40
-Midterm,Summative,20,55
-Final,Summative,20,65
+Assignment,Type,Score,Weight
+Quiz,Formative,85,20
+Group Exercise,Formative,40,20
+Functions and Debugging Lab,Formative,45,20
+Midterm Project - Simple Calculator,Summative,70,20
+Final Project - Text-Based Game,Summative,60,20

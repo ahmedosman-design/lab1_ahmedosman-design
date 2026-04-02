@@ -1,97 +1,95 @@
 import csv
+import sys
+import os
 
-def read_grades(file_name):
+def load_csv_data():
+    """
+    Prompts the user for a filename, checks if it exists,
+    and extracts all fields into a list of dictionaries.
+    """
+    filename = input("Enter the name of the CSV file to process (e.g., grades.csv): ")
+
+    if not os.path.exists(filename):
+        print(f"Error: The file '{filename}' was not found.")
+        sys.exit(1)
+
+    assignments = []
+
     try:
-        with open(file_name, 'r') as file:
+        with open(filename, mode='r', encoding='utf-8') as file:
             reader = csv.DictReader(file)
-            return list(reader)
-    except FileNotFoundError:
-        print("Error: grades.csv not found")
-        return []
+            for row in reader:
+                assignments.append({
+                    'assignment': row['Assignment'],
+                    'group': row['Type'],
+                    'score': float(row['Score']),
+                    'weight': float(row['Weight'])
+                })
+        return assignments
 
-def validate_grades(data):
-    for row in data:
-        score = float(row['Score'])
-        if score < 0 or score > 100:
-            print("Invalid score detected")
-            return False
-    return True
+    except Exception as e:
+        print(f"An error occurred while reading the file: {e}")
+        sys.exit(1)
 
-def validate_weights(data):
-    total = 0
-    formative = 0
-    summative = 0
 
-    for row in data:
-        weight = float(row['Weight'])
-        total += weight
+def evaluate_grades(data):
+    print("\n--- Processing Grades ---")
 
-        if row['Type'] == 'Formative':
-            formative += weight
-        else:
-            summative += weight
+    total_weight = 0
+    formative_weight = 0
+    summative_weight = 0
 
-    return total == 100 and formative == 60 and summative == 40
-
-def calculate_totals(data):
     formative_score = 0
     summative_score = 0
 
-    for row in data:
-        score = float(row['Score'])
-        weight = float(row['Weight'])
-
-        if row['Type'] == 'Formative':
-            formative_score += score * (weight / 100)
-        else:
-            summative_score += score * (weight / 100)
-
-    return formative_score, summative_score
-
-def resubmission(data):
-    failed = []
+    failed_formative = []
     max_weight = 0
 
-    for row in data:
-        if row['Type'] == 'Formative':
-            score = float(row['Score'])
-            weight = float(row['Weight'])
+    for item in data:
+        score = item['score']
+        weight = item['weight']
+        group = item['group']
+
+        # ✅ Grade validation
+        if score < 0 or score > 100:
+            print("Invalid score detected")
+            return
+
+        total_weight += weight
+
+        if group == "Formative":
+            formative_weight += weight
+            formative_score += score * (weight / 100)
 
             if score < 50:
                 if weight > max_weight:
-                    failed = [row['Assignment']]
+                    failed_formative = [item['assignment']]
                     max_weight = weight
                 elif weight == max_weight:
-                    failed.append(row['Assignment'])
+                    failed_formative.append(item['assignment'])
 
-    return failed
+        else:
+            summative_weight += weight
+            summative_score += score * (weight / 100)
 
-def main():
-    data = read_grades('grades.csv')
-
-    if not data:
-        return
-
-    if not validate_grades(data):
-        return
-
-    if not validate_weights(data):
+    # ✅ Weight validation
+    if total_weight != 100 or formative_weight != 60 or summative_weight != 40:
         print("Invalid weight distribution")
         return
 
-    formative, summative = calculate_totals(data)
-    total = formative + summative
-
+    total = formative_score + summative_score
     gpa = (total / 100) * 5.0
 
-    print("GPA:", round(gpa, 2))
+    print(f"GPA: {round(gpa, 2)}")
 
-    if formative >= 50 and summative >= 50:
+    # ✅ Pass/Fail
+    if formative_score >= 50 and summative_score >= 50:
         print("Status: PASSED")
     else:
         print("Status: FAILED")
+        print("Resubmit:", failed_formative)
 
-        redo = resubmission(data)
-        print("Resubmit:", redo)
 
-main()
+if __name__ == "__main__":
+    course_data = load_csv_data()
+    evaluate_grades(course_data)
